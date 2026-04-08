@@ -39,16 +39,6 @@ void test_hash_put_overwrite(void) {
     TEST_ASSERT_EQUAL_UINT(1, hash_size(&ht));
 }
 
-void test_hash_remove(void) {
-    int val = 42;
-    hash_put(&ht, "key1", &val);
-    TEST_ASSERT_EQUAL_UINT(1, hash_size(&ht));
-    
-    TEST_ASSERT_TRUE(hash_remove(&ht, "key1"));
-    TEST_ASSERT_NULL(hash_get(&ht, "key1"));
-    TEST_ASSERT_EQUAL_UINT(0, hash_size(&ht));
-}
-
 void test_hash_multiple_keys(void) {
     int v1 = 10, v2 = 20, v3 = 30;
     hash_put(&ht, "key1", &v1);
@@ -97,7 +87,6 @@ int main(void) {
     RUN_TEST(test_hash_init_empty);
     RUN_TEST(test_hash_put_get_int);
     RUN_TEST(test_hash_put_overwrite);
-    RUN_TEST(test_hash_remove);
     RUN_TEST(test_hash_multiple_keys);
     RUN_TEST(test_hash_numeric_keys);
     RUN_TEST(test_hash_each);

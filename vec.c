@@ -64,10 +64,19 @@ bool vec_push(const void *elem, struct vec *v) {
 void vec_pop(void *out_elem, struct vec *v) {
     assert(v);
     assert(v->size > 0);
+    assert(out_elem);
     v->size--;
-    if (out_elem) {
-        memcpy(out_elem, (char *)v->data + (v->size * v->elem_size), v->elem_size);
+    memcpy(out_elem, (char *)v->data + (v->size * v->elem_size), v->elem_size);
+}
+
+void *vec_find(vec_find_fn fn, void *arg, const struct vec *v) {
+    assert(v);
+    assert(fn);
+    for (size_t i = 0; i < v->size; i++) {
+        void *elem = (char *)v->data + (i * v->elem_size);
+        if (fn(elem, arg)) return elem;
     }
+    return NULL;
 }
 
 void vec_each(vec_iter_fn fn, void *arg, struct vec *v) {

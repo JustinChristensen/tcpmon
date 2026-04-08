@@ -11,6 +11,8 @@
 #include <tcpmon.bpf.skel.h>
 #include <hash.h>
 #include <vec.h>
+#include <unistd.h>
+#include <time.h>
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format, va_list args)
 {
@@ -40,9 +42,23 @@ static int handle_event(void *ctx, void *data, size_t data_sz)
 
 	vec_push(e, v);
 
-	printf("cookie=%-20llu ts_ns=%-20llu bytes_sent=%-20llu rcv_wnd=%llu\n",
-	       e->cookie, e->timestamp_ns, e->bytes_sent, e->rcv_wnd);
 	return 0;
+}
+
+static void print_sock_stats(void *elem, void *arg)
+{
+	struct sock_stats *e = elem;
+	printf("  %-20llu %-20llu %-14llu %-10llu %-10u\n",
+	       e->timestamp_ns, e->cookie, e->bytes_sent, e->rcv_wnd, e->pid);
+}
+
+static void print_socket_time_series(struct hash_key key, void *value, void *arg)
+{
+	struct vec *v = value;
+	printf("\nSocket Cookie: %ld\n", key.val.l);
+	printf("  %-20s %-20s %-14s %-10s %-10s\n",
+	       "TIMESTAMP (ns)", "COOKIE", "BYTES SENT", "RCV_WND", "PID");
+	vec_each(print_sock_stats, NULL, v);
 }
 
 int main(void)
@@ -52,7 +68,7 @@ int main(void)
 	int err;
 
 	hash_init(1024, sizeof(struct vec), &socket_stats_table);
-
+	printf("\033[H\033[J");
 	/* Set up libbpf errors and debug info callback */
 	libbpf_set_print(libbpf_print_fn);
 
@@ -86,6 +102,8 @@ int main(void)
 
 	printf("Running! Press Ctrl+C to stop.\n");
 
+	time_t last_print = time(NULL);
+
 	while (!stop) {
 		err = ring_buffer__poll(rb, 100 /* timeout_ms */);
 		if (err == -EINTR) {
@@ -96,13 +114,22 @@ int main(void)
 			fprintf(stderr, "Error polling ring buffer: %d\n", err);
 			break;
 		}
+
+		time_t now = time(NULL);
+		if (now - last_print >= 1) {
+			// Clear terminal screen and move cursor to top-left
+			printf("\033[H\033[J");
+			hash_each(print_socket_time_series, NULL, &socket_stats_table);
+			fflush(stdout);
+			last_print = now;
+		}
 	}
 
 cleanup:
 	ring_buffer__free(rb);
 	tcpmon_bpf__destroy(skel);
 
-	hash_free(&socket_stats_table, (void (*)(void *))vec_free);
+	hash_free(&socket_stats_table, (free_fn)vec_free);
 
 	return -err;
 }

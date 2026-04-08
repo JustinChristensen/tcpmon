@@ -36,12 +36,13 @@ struct hash_table {
     size_t value_size;
 };
 
+typedef void (*free_fn)(void *);
+
 void hash_init(size_t num_buckets, size_t value_size, struct hash_table *ht);
-void hash_free(struct hash_table *ht, void (*free_value)(void *));
+void hash_free(struct hash_table *ht, free_fn free_value);
 
 bool hash_put_internal(struct hash_key key, const void *value, struct hash_table *ht);
 void *hash_get_internal(struct hash_key key, struct hash_table *ht);
-bool hash_remove_internal(struct hash_key key, struct hash_table *ht);
 
 typedef void (*hash_iter_fn)(struct hash_key key, void *value, void *arg);
 void hash_each(hash_iter_fn fn, void *arg, struct hash_table *ht);
@@ -76,6 +77,5 @@ static inline struct hash_key hash_key_size(size_t s) {
 
 #define hash_put(ht, key, val) hash_put_internal(HASH_KEY(key), val, ht)
 #define hash_get(ht, key) hash_get_internal(HASH_KEY(key), ht)
-#define hash_remove(ht, key) hash_remove_internal(HASH_KEY(key), ht)
 
 #endif
