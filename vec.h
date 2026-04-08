@@ -11,19 +11,19 @@ struct vec {
     size_t elem_size;
 };
 
-void vec_init(struct vec *v, size_t elem_size);
+void vec_init(size_t elem_size, struct vec *v);
 void vec_free(struct vec *v);
 
 size_t vec_size(const struct vec *v);
 bool vec_empty(const struct vec *v);
 
-void *vec_get(struct vec *v, size_t index);
-void vec_set(struct vec *v, size_t index, const void *elem);
+void *vec_get(size_t index, struct vec *v);
+void vec_set(size_t index, const void *elem, struct vec *v);
 
-bool vec_push(struct vec *v, const void *elem);
-void vec_pop(struct vec *v, void *out_elem);
+bool vec_push(const void *elem, struct vec *v);
+void vec_pop(void *out_elem, struct vec *v);
 
 typedef void (*vec_iter_fn)(void *elem, void *arg);
-void vec_each(struct vec *v, vec_iter_fn fn, void *arg);
+void vec_each(vec_iter_fn fn, void *arg, struct vec *v);
 
 #endif

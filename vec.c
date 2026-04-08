@@ -14,7 +14,7 @@ static bool resize_if_needed(struct vec *v) {
     return true;
 }
 
-void vec_init(struct vec *v, size_t elem_size) {
+void vec_init(size_t elem_size, struct vec *v) {
     assert(v);
     v->data = NULL;
     v->size = 0;
@@ -39,20 +39,20 @@ bool vec_empty(const struct vec *v) {
     return v->size == 0;
 }
 
-void *vec_get(struct vec *v, size_t index) {
+void *vec_get(size_t index, struct vec *v) {
     assert(v);
     assert(index < v->size);
     return (char *)v->data + (index * v->elem_size);
 }
 
-void vec_set(struct vec *v, size_t index, const void *elem) {
+void vec_set(size_t index, const void *elem, struct vec *v) {
     assert(v);
     assert(elem);
     assert(index < v->size);
     memcpy((char *)v->data + (index * v->elem_size), elem, v->elem_size);
 }
 
-bool vec_push(struct vec *v, const void *elem) {
+bool vec_push(const void *elem, struct vec *v) {
     assert(v);
     assert(elem);
     if (!resize_if_needed(v)) return false;
@@ -61,7 +61,7 @@ bool vec_push(struct vec *v, const void *elem) {
     return true;
 }
 
-void vec_pop(struct vec *v, void *out_elem) {
+void vec_pop(void *out_elem, struct vec *v) {
     assert(v);
     assert(v->size > 0);
     v->size--;
@@ -70,10 +70,10 @@ void vec_pop(struct vec *v, void *out_elem) {
     }
 }
 
-void vec_each(struct vec *v, vec_iter_fn fn, void *arg) {
+void vec_each(vec_iter_fn fn, void *arg, struct vec *v) {
     assert(v);
     assert(fn);
     for (size_t i = 0; i < v->size; i++) {
-        fn(vec_get(v, i), arg);
+        fn(vec_get(i, v), arg);
     }
 }

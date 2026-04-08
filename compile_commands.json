@@ -5,7 +5,7 @@
         "file": "/home/wroathe/Development/tcpmon/tcpmon.bpf.c"
     },
     {
-        "command": "clang -O2 -g -Wall -o tcpmon main.c -lbpf -lelf -lz",
+        "command": "clang -O2 -g -Wall -std=gnu2x -I. -o out/tcpmon main.c -lbpf -lelf -lz",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/main.c"
     }
