@@ -10,12 +10,12 @@
         "file": "/home/wroathe/Development/tcpmon/main.c"
     },
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_hash tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c",
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/bench_hash bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/hash.c"
     },
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/bench_hash bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/vec.c"
     },
@@ -25,7 +25,7 @@
         "file": "/home/wroathe/Development/tcpmon/tests/test_hash.c"
     },
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/bench_hash bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/vendor/Unity/src/unity.c"
     },
@@ -33,5 +33,10 @@
         "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/tests/test_vec.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/bench_hash bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/bench/bench_hash.c"
     }
 ]

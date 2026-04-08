@@ -9,9 +9,10 @@ LIBS := -lbpf -lelf -lz
 OUT := out
 INCLUDES := -Iinclude
 TESTS := $(OUT)/test_hash $(OUT)/test_vec
+BENCH := $(OUT)/bench_hash
 
 .PHONY: all
-all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG) $(TESTS)
+all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG) $(TESTS) $(BENCH)
 
 $(OUT):
 	mkdir -p $(OUT)
@@ -43,10 +44,17 @@ $(OUT)/test_hash: tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c | $(OU
 $(OUT)/test_vec: tests/test_vec.c vec.c vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
+$(OUT)/bench_hash: bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
+
 .PHONY: test
 test: $(TESTS)
 	./$(OUT)/test_hash
 	./$(OUT)/test_vec
+
+.PHONY: bench
+bench: $(BENCH)
+	./$(OUT)/bench_hash
 
 .PHONY: clean
 clean:
