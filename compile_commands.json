@@ -1,0 +1,12 @@
+[
+    {
+        "command": "clang -O2 -g -Wall -target bpf -c tcpmon.bpf.c -o tcpmon.bpf.o",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/tcpmon.bpf.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -o tcpmon main.c -lbpf -lelf -lz",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/main.c"
+    }
+]
