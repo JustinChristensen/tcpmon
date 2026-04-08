@@ -14,6 +14,9 @@ struct vec {
 void vec_init(struct vec *v, size_t elem_size);
 void vec_free(struct vec *v);
 
+size_t vec_size(const struct vec *v);
+bool vec_empty(const struct vec *v);
+
 void *vec_get(struct vec *v, size_t index);
 void vec_set(struct vec *v, size_t index, const void *elem);
 

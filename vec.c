@@ -29,6 +29,16 @@ void vec_free(struct vec *v) {
     v->size = v->cap = 0;
 }
 
+size_t vec_size(const struct vec *v) {
+    assert(v);
+    return v->size;
+}
+
+bool vec_empty(const struct vec *v) {
+    assert(v);
+    return v->size == 0;
+}
+
 void *vec_get(struct vec *v, size_t index) {
     assert(v);
     assert(index < v->size);
