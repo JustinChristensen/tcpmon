@@ -70,8 +70,7 @@ static inline struct hash_key hash_key_size(size_t s) {
     const char *: hash_key_str, \
     int: hash_key_int, \
     long: hash_key_long, \
-    unsigned long: hash_key_long, \
-    size_t: hash_key_size \
+    unsigned long: hash_key_long \
 )(x)
 
 #define hash_put(ht, key, val) hash_put_internal(HASH_KEY(key), val, ht)

@@ -35,6 +35,17 @@ dump-btf: $(OUT)/$(BPF_PROG)
 run: $(OUT)/$(BPF_PROG) $(OUT)/$(PROG)
 	sudo ./$(OUT)/$(PROG)
 
+$(OUT)/test_hash: tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) -I. -Ivendor/Unity/src -o $@ $^
+
+$(OUT)/test_vec: tests/test_vec.c vec.c vendor/Unity/src/unity.c | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) -I. -Ivendor/Unity/src -o $@ $^
+
+.PHONY: test
+test: $(OUT)/test_hash $(OUT)/test_vec
+	./$(OUT)/test_hash
+	./$(OUT)/test_vec
+
 .PHONY: clean
 clean:
 	rm -rf $(OUT) 
