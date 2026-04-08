@@ -1,0 +1,69 @@
+#include "vec.h"
+#include <stdlib.h>
+#include <string.h>
+#include <assert.h>
+
+static bool resize_if_needed(struct vec *v) {
+    assert(v);
+    if (v->size < v->cap) return true;
+    size_t new_cap = v->cap == 0 ? 8 : v->cap * 2;
+    void *new_data = realloc(v->data, new_cap * v->elem_size);
+    if (!new_data) return false;
+    v->data = new_data;
+    v->cap = new_cap;
+    return true;
+}
+
+void vec_init(struct vec *v, size_t elem_size) {
+    assert(v);
+    v->data = NULL;
+    v->size = 0;
+    v->cap = 0;
+    v->elem_size = elem_size;
+}
+
+void vec_free(struct vec *v) {
+    assert(v);
+    free(v->data);
+    v->data = NULL;
+    v->size = v->cap = 0;
+}
+
+void *vec_get(struct vec *v, size_t index) {
+    assert(v);
+    assert(index < v->size);
+    return (char *)v->data + (index * v->elem_size);
+}
+
+void vec_set(struct vec *v, size_t index, const void *elem) {
+    assert(v);
+    assert(elem);
+    assert(index < v->size);
+    memcpy((char *)v->data + (index * v->elem_size), elem, v->elem_size);
+}
+
+bool vec_push(struct vec *v, const void *elem) {
+    assert(v);
+    assert(elem);
+    if (!resize_if_needed(v)) return false;
+    memcpy((char *)v->data + (v->size * v->elem_size), elem, v->elem_size);
+    v->size++;
+    return true;
+}
+
+void vec_pop(struct vec *v, void *out_elem) {
+    assert(v);
+    assert(v->size > 0);
+    v->size--;
+    if (out_elem) {
+        memcpy(out_elem, (char *)v->data + (v->size * v->elem_size), v->elem_size);
+    }
+}
+
+void vec_each(struct vec *v, vec_iter_fn fn, void *arg) {
+    assert(v);
+    assert(fn);
+    for (size_t i = 0; i < v->size; i++) {
+        fn(vec_get(v, i), arg);
+    }
+}
