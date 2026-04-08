@@ -1,4 +1,4 @@
-#include "hash.h"
+#include <hash.h>
 #include <stdlib.h>
 #include <string.h>
 

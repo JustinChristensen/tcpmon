@@ -1,5 +1,5 @@
 #include "../vendor/Unity/src/unity.h"
-#include "../hash.h"
+#include <hash.h>
 #include <string.h>
 
 struct hash_table ht;

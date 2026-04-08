@@ -7,8 +7,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <bpf/libbpf.h>
-#include "tcpmon.h"
-#include "tcpmon.bpf.skel.h"
+#include <tcpmon.h>
+#include <tcpmon.bpf.skel.h>
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format, va_list args)
 {
