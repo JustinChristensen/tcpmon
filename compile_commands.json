@@ -1,12 +1,37 @@
 [
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -target bpf -c tcpmon.bpf.c -o out/tcpmon.bpf.o",
+        "command": "clang -O2 -g -Wall -std=gnu2x -target bpf -Iinclude -c tcpmon.bpf.c -o out/tcpmon.bpf.o",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/tcpmon.bpf.c"
     },
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -I. -o out/tcpmon main.c -lbpf -lelf -lz",
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -o out/tcpmon main.c hash.c vec.c -lbpf -lelf -lz",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/main.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_hash tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/hash.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/vec.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_hash tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/tests/test_hash.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/vendor/Unity/src/unity.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/test_vec tests/test_vec.c vec.c vendor/Unity/src/unity.c",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/tests/test_vec.c"
     }
 ]

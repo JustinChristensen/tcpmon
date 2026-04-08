@@ -6,7 +6,6 @@
 
 char LICENSE[] SEC("license") = "GPL";
 
-
 struct tcp_sock {
     __u64 bytes_sent;
     __u32 rcv_wnd;
@@ -31,6 +30,8 @@ int BPF_PROG(tcp_sendmsg_locked, struct sock *sock, struct msghdr *msg, __u64 si
 
     stats->cookie       = bpf_get_socket_cookie(sock);
     stats->timestamp_ns = bpf_ktime_get_ns();
+    // note that this is not necessarily the same thing as the pid that created the socket
+    stats->pid          = bpf_get_current_pid_tgid() >> 32; 
     stats->bytes_sent   = tp->bytes_sent;
     stats->rcv_wnd      = tp->rcv_wnd;
 

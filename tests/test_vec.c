@@ -1,6 +1,5 @@
 #include "../vendor/Unity/src/unity.h"
 #include <vec.h>
-#include <stdlib.h>
 
 struct vec v;
 

@@ -37,7 +37,7 @@ struct hash_table {
 };
 
 void hash_init(size_t num_buckets, size_t value_size, struct hash_table *ht);
-void hash_free(struct hash_table *ht);
+void hash_free(struct hash_table *ht, void (*free_value)(void *));
 
 bool hash_put_internal(struct hash_key key, const void *value, struct hash_table *ht);
 void *hash_get_internal(struct hash_key key, struct hash_table *ht);
@@ -70,7 +70,8 @@ static inline struct hash_key hash_key_size(size_t s) {
     const char *: hash_key_str, \
     int: hash_key_int, \
     long: hash_key_long, \
-    unsigned long: hash_key_long \
+    unsigned long: hash_key_long, \
+    unsigned long long: hash_key_long \
 )(x)
 
 #define hash_put(ht, key, val) hash_put_internal(HASH_KEY(key), val, ht)

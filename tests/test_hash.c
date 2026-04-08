@@ -9,7 +9,7 @@ void setUp(void) {
 }
 
 void tearDown(void) {
-    hash_free(&ht);
+    hash_free(&ht, NULL);
 }
 
 void test_hash_init_empty(void) {

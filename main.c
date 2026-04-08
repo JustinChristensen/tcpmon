@@ -9,6 +9,8 @@
 #include <bpf/libbpf.h>
 #include <tcpmon.h>
 #include <tcpmon.bpf.skel.h>
+#include <hash.h>
+#include <vec.h>
 
 static int libbpf_print_fn(enum libbpf_print_level level, const char *format, va_list args)
 {
@@ -22,9 +24,22 @@ static void sig_int(int signo)
 	stop = 1;
 }
 
+static struct hash_table socket_stats_table;
+
 static int handle_event(void *ctx, void *data, size_t data_sz)
 {
 	const struct sock_stats *e = data;
+	struct vec *v = hash_get(&socket_stats_table, e->cookie);
+
+	if (!v) {
+		struct vec new_vec;
+		vec_init(sizeof(struct sock_stats), &new_vec);
+		hash_put(&socket_stats_table, e->cookie, &new_vec);
+		v = hash_get(&socket_stats_table, e->cookie);
+	}
+
+	vec_push(e, v);
+
 	printf("cookie=%-20llu ts_ns=%-20llu bytes_sent=%-20llu rcv_wnd=%llu\n",
 	       e->cookie, e->timestamp_ns, e->bytes_sent, e->rcv_wnd);
 	return 0;
@@ -35,6 +50,8 @@ int main(void)
 	struct tcpmon_bpf *skel;
 	struct ring_buffer *rb = NULL;
 	int err;
+
+	hash_init(1024, sizeof(struct vec), &socket_stats_table);
 
 	/* Set up libbpf errors and debug info callback */
 	libbpf_set_print(libbpf_print_fn);
@@ -84,5 +101,8 @@ int main(void)
 cleanup:
 	ring_buffer__free(rb);
 	tcpmon_bpf__destroy(skel);
+
+	hash_free(&socket_stats_table, (void (*)(void *))vec_free);
+
 	return -err;
 }

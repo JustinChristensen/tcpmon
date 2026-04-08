@@ -8,9 +8,10 @@ PROG := tcpmon
 LIBS := -lbpf -lelf -lz
 OUT := out
 INCLUDES := -Iinclude
+TESTS := $(OUT)/test_hash $(OUT)/test_vec
 
 .PHONY: all
-all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG)
+all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG) $(TESTS)
 
 $(OUT):
 	mkdir -p $(OUT)
@@ -43,7 +44,7 @@ $(OUT)/test_vec: tests/test_vec.c vec.c vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
 .PHONY: test
-test: $(OUT)/test_hash $(OUT)/test_vec
+test: $(TESTS)
 	./$(OUT)/test_hash
 	./$(OUT)/test_vec
 
