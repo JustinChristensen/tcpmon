@@ -5,11 +5,11 @@
 struct hash_table ht;
 
 void setUp(void) {
-    hash_init(16, sizeof(int), &ht);
+    hash_init(sizeof(int), &ht);
 }
 
 void tearDown(void) {
-    hash_free(&ht, NULL);
+    hash_free(&ht, NULL, NULL);
 }
 
 void test_hash_init_empty(void) {

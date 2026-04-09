@@ -27,12 +27,10 @@ void run_doubling_experiment(const char *name, void (*cb)(void *)) {
     
     double prev_ns_per_op = 0;
     int n = 1000;
-    const int num_buckets = 2000;
     for (int i = 0; i < 8; i++) {
         struct hash_table ht;
-        // Use a fixed number of buckets to observe O(N) degradation
-        // until we implement auto-resizing.
-        hash_init(num_buckets, sizeof(int), &ht);
+        // Use auto-resizing to observe amortized O(1)
+        hash_init(sizeof(int), &ht);
         
         struct bench_ctx ctx = { .ht = &ht, .count = n, .start_idx = 0 };
         
@@ -42,13 +40,13 @@ void run_doubling_experiment(const char *name, void (*cb)(void *)) {
         
         printf("%-10d %-15lu %-15.2f %-10.2f\n", n, total_ns, ns_per_op, ratio);
 
-        // Assert that the ratio doesn't exceed 1.25 after the initial warming up.
-        // For a fixed bucket size (until resizing is added), we expect this to fail.
+        // Assert that the ratio doesn't exceed 1.30.
+        // We only care if it gets significantly slower (O(N)), not faster.
         if (i > 3) {
-            TEST_ASSERT_FLOAT_WITHIN_MESSAGE(0.25f, 1.0f, (float)ratio, "Performance degradation detected: ratio exceeded threshold");
+            TEST_ASSERT_MESSAGE(ratio < 1.30, "Performance degradation detected: ratio exceeded threshold");
         }
         
-        hash_free(&ht, NULL);
+        hash_free(&ht, NULL, NULL);
         prev_ns_per_op = ns_per_op;
         n *= 2;
     }

@@ -22,8 +22,11 @@ void vec_init(size_t elem_size, struct vec *v) {
     v->elem_size = elem_size;
 }
 
-void vec_free(struct vec *v) {
+void vec_free(struct vec *v, vec_iter_fn free_value_fn, void *arg) {
     assert(v);
+    if (free_value_fn) {
+        vec_each(free_value_fn, arg, v);
+    }
     free(v->data);
     v->data = NULL;
     v->size = v->cap = 0;

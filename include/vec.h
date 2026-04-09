@@ -20,7 +20,10 @@ struct vec {
 };
 
 void vec_init(size_t elem_size, struct vec *v);
-void vec_free(struct vec *v);
+
+typedef void (*vec_iter_fn)(void *elem, void *arg);
+
+void vec_free(struct vec *v, vec_iter_fn free_value_fn, void *arg);
 
 size_t vec_size(const struct vec *v);
 bool vec_empty(const struct vec *v);
@@ -34,7 +37,6 @@ void vec_pop(void *out_elem, struct vec *v);
 typedef bool (*vec_find_fn)(const void *elem, void *arg);
 void *vec_find(vec_find_fn fn, void *arg, const struct vec *v);
 
-typedef void (*vec_iter_fn)(void *elem, void *arg);
 void vec_each(vec_iter_fn fn, void *arg, struct vec *v);
 
 #endif

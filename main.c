@@ -28,6 +28,10 @@ static void sig_int(int signo)
 
 static struct hash_table socket_stats_table;
 
+static void vec_free_no_args(struct hash_key key, void *value, void *arg) {
+	vec_free((struct vec *)value, NULL, NULL);
+}
+
 static int handle_event(void *ctx, void *data, size_t data_sz)
 {
 	const struct sock_stats *e = data;
@@ -67,7 +71,7 @@ int main(void)
 	struct ring_buffer *rb = NULL;
 	int err;
 
-	hash_init(1024, sizeof(struct vec), &socket_stats_table);
+	hash_init(sizeof(struct vec), &socket_stats_table);
 	printf("\033[H\033[J");
 	/* Set up libbpf errors and debug info callback */
 	libbpf_set_print(libbpf_print_fn);
@@ -129,7 +133,7 @@ cleanup:
 	ring_buffer__free(rb);
 	tcpmon_bpf__destroy(skel);
 
-	hash_free(&socket_stats_table, (free_fn)vec_free);
+	hash_free(&socket_stats_table, (hash_iter_fn)vec_free_no_args, NULL);
 
 	return -err;
 }

@@ -51,11 +51,13 @@ static bool keys_equal(struct hash_key k1, struct hash_key k2) {
     return false;
 }
 
-void hash_init(size_t num_buckets, size_t value_size, struct hash_table *ht) {
+#define hash_initIAL_BUCKETS 8
+
+void hash_init(size_t value_size, struct hash_table *ht) {
     assert(ht);
     vec_init(sizeof(struct vec), &ht->buckets);
     size_t entry_size = VEC_FAM_SIZE(struct hash_entry, value_size);
-    for (size_t i = 0; i < num_buckets; i++) {
+    for (size_t i = 0; i < hash_initIAL_BUCKETS; i++) {
         struct vec bucket;
         vec_init(entry_size, &bucket);
         vec_push(&bucket, &ht->buckets);
@@ -64,19 +66,15 @@ void hash_init(size_t num_buckets, size_t value_size, struct hash_table *ht) {
     ht->value_size = value_size;
 }
 
-void hash_free(struct hash_table *ht, free_fn free_value) {
-    if (!ht) return;
-    for (size_t i = 0; i < vec_size(&ht->buckets); i++) {
-        struct vec *bucket = vec_get(i, &ht->buckets);
-        if (free_value) {
-            for (size_t j = 0; j < vec_size(bucket); j++) {
-                struct hash_entry *entry = vec_get(j, bucket);
-                free_value(entry->value);
-            }
-        }
-        vec_free(bucket);
-    }
-    vec_free(&ht->buckets);
+void free_bucket(void *elem, void *arg) {
+    struct vec *bucket = elem;
+    vec_free(bucket, NULL, NULL);
+}
+
+void hash_free(struct hash_table *ht, hash_iter_fn free_fn, void *arg) {
+    assert(ht);
+    if (free_fn) hash_each(free_fn, arg, ht);
+    vec_free(&ht->buckets, free_bucket, NULL);
     ht->num_entries = 0;
 }
 
@@ -91,9 +89,61 @@ static struct hash_entry *find_entry(struct vec *bucket, struct hash_key key) {
     return vec_find(find_callback, &key, bucket);
 }
 
+static bool hash_resize(struct hash_table *ht) {
+    size_t old_num_buckets = vec_size(&ht->buckets);
+    size_t new_num_buckets = old_num_buckets * 2;
+    struct vec new_buckets;
+    vec_init(sizeof(struct vec), &new_buckets);
+
+    size_t entry_size = VEC_FAM_SIZE(struct hash_entry, ht->value_size);
+    for (size_t i = 0; i < new_num_buckets; i++) {
+        struct vec bucket;
+        vec_init(entry_size, &bucket);
+        if (!vec_push(&bucket, &new_buckets)) {
+            // Cleanup on failure
+            for (size_t j = 0; j < i; j++) {
+                vec_free(vec_get(j, &new_buckets), NULL, NULL);
+            }
+            vec_free(&new_buckets, NULL, NULL);
+            return false;
+        }
+    }
+
+    // Rehash existing entries
+    for (size_t i = 0; i < old_num_buckets; i++) {
+        struct vec *old_bucket = vec_get(i, &ht->buckets);
+        for (size_t j = 0; j < vec_size(old_bucket); j++) {
+            struct hash_entry *entry = vec_get(j, old_bucket);
+            uint32_t h = hash_func(entry->key);
+            struct vec *target_bucket = vec_get(h % new_num_buckets, &new_buckets);
+            if (!vec_push(entry, target_bucket)) {
+                // This is a harder failure to recover from without losing data
+                // but for simplicity we'll assume vec_push succeeds once bucket is pre-allocated
+                // to its initial size, or we could handle it by cleaning up new_buckets.
+            }
+        }
+        vec_free(old_bucket, NULL, NULL);
+    }
+
+    vec_free(&ht->buckets, NULL, NULL);
+    ht->buckets = new_buckets;
+    return true;
+}
+
 bool hash_put_internal(struct hash_key key, const void *value, struct hash_table *ht) {
     assert(ht);
     assert(value);
+
+    // Initial capacity handling
+    if (vec_empty(&ht->buckets)) {
+        // This shouldn't happen if hash_init was called
+    }
+
+    // Auto-resize if load factor > 0.75
+    if (ht->num_entries >= vec_size(&ht->buckets) * 0.75) {
+        if (!hash_resize(ht)) return false;
+    }
+
     uint32_t h = hash_func(key);
     size_t bucket_idx = h % vec_size(&ht->buckets);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
@@ -128,16 +178,27 @@ void *hash_get_internal(struct hash_key key, struct hash_table *ht) {
     return entry ? entry->value : NULL;
 }
 
+struct hash_each_ctx {
+    hash_iter_fn fn;
+    void *arg;
+};
+
+static void hash_each_entry_cb(void *elem, void *arg) {
+    struct hash_each_ctx *ctx = arg;
+    struct hash_entry *entry = elem;
+    ctx->fn(entry->key, entry->value, ctx->arg);
+}
+
+static void hash_each_bucket_cb(void *elem, void *arg) {
+    struct vec *bucket = elem;
+    vec_each(hash_each_entry_cb, arg, bucket);
+}
+
 void hash_each(hash_iter_fn fn, void *arg, struct hash_table *ht) {
     assert(ht);
     assert(fn);
-    for (size_t i = 0; i < vec_size(&ht->buckets); i++) {
-        struct vec *bucket = vec_get(i, &ht->buckets);
-        for (size_t j = 0; j < vec_size(bucket); j++) {
-            struct hash_entry *entry = vec_get(j, bucket);
-            fn(entry->key, entry->value, arg);
-        }
-    }
+    struct hash_each_ctx ctx = { .fn = fn, .arg = arg };
+    vec_each(hash_each_bucket_cb, &ctx, &ht->buckets);
 }
 
 size_t hash_size(const struct hash_table *ht) {

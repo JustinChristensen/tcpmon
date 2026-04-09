@@ -9,7 +9,7 @@ void setUp(void) {
 }
 
 void tearDown(void) {
-    vec_free(&v);
+    vec_free(&v, NULL, NULL);
 }
 
 void test_vec_init_empty(void) {
@@ -136,7 +136,7 @@ void test_vec_fam_size(void) {
     TEST_ASSERT_EQUAL_INT('z', g2->data[0]);
     TEST_ASSERT_EQUAL_INT('q', g2->data[9]);
     
-    vec_free(&fam_v);
+    vec_free(&fam_v, NULL, NULL);
     free(f);
     free(f2);
 }

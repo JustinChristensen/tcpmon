@@ -38,13 +38,15 @@ struct hash_table {
 
 typedef void (*free_fn)(void *);
 
-void hash_init(size_t num_buckets, size_t value_size, struct hash_table *ht);
-void hash_free(struct hash_table *ht, free_fn free_value);
+void hash_init(size_t value_size, struct hash_table *ht);
+
+typedef void (*hash_iter_fn)(struct hash_key key, void *value, void *arg);
+
+void hash_free(struct hash_table *ht, hash_iter_fn free_fn, void *arg);
 
 bool hash_put_internal(struct hash_key key, const void *value, struct hash_table *ht);
 void *hash_get_internal(struct hash_key key, struct hash_table *ht);
 
-typedef void (*hash_iter_fn)(struct hash_key key, void *value, void *arg);
 void hash_each(hash_iter_fn fn, void *arg, struct hash_table *ht);
 
 size_t hash_size(const struct hash_table *ht);
