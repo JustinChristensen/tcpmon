@@ -33,6 +33,7 @@ struct hash_entry {
 struct hash_table {
     struct vec buckets; // vector of struct vec (each bucket is a vec of *hash_entry)
     size_t num_entries;
+    size_t resize_threshold;
     size_t value_size;
 };
 

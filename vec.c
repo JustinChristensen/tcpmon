@@ -64,6 +64,14 @@ inline bool vec_push(const void *elem, struct vec *v) {
     return true;
 }
 
+inline void *vec_reserve_one(struct vec *v) {
+    assert(v);
+    if (!resize_if_needed(v)) return NULL;
+    void *ptr = (char *)v->data + (v->size * v->elem_size);
+    v->size++;
+    return ptr;
+}
+
 void vec_pop(void *out_elem, struct vec *v) {
     assert(v);
     assert(v->size > 0);

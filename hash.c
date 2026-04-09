@@ -3,6 +3,7 @@
 #include <string.h>
 #include <assert.h>
 #include <alloca.h>
+#include "core.h"
 
 static uint32_t hash_func(struct hash_key key) {
     uint32_t hash = 5381;
@@ -63,6 +64,7 @@ void hash_init(size_t value_size, struct hash_table *ht) {
         vec_push(&bucket, &ht->buckets);
     }
     ht->num_entries = 0;
+    ht->resize_threshold = (hash_initIAL_BUCKETS * 3) / 4;
     ht->value_size = value_size;
 }
 
@@ -78,18 +80,7 @@ void hash_free(struct hash_table *ht, hash_iter_fn free_fn, void *arg) {
     ht->num_entries = 0;
 }
 
-static bool find_callback(const void *elem, void *arg) {
-    struct hash_key *key = arg;
-    const struct hash_entry *entry = elem;
-    return keys_equal(entry->key, *key);
-}
-
-static struct hash_entry *find_entry(struct vec *bucket, struct hash_key key) {
-    assert(bucket);
-    return vec_find(find_callback, &key, bucket);
-}
-
-inline static bool hash_resize(struct hash_table *ht) {
+static bool hash_resize(struct hash_table *ht) {
     size_t old_num_buckets = vec_size(&ht->buckets);
     size_t new_num_buckets = old_num_buckets * 2;
     struct vec new_buckets;
@@ -128,6 +119,7 @@ inline static bool hash_resize(struct hash_table *ht) {
 
     vec_free(&ht->buckets, NULL, NULL);
     ht->buckets = new_buckets;
+    ht->resize_threshold = (new_num_buckets * 3) / 4;
     return true;
 }
 
@@ -135,32 +127,37 @@ bool hash_put_internal(struct hash_key key, const void *value, struct hash_table
     assert(ht);
     assert(value);
 
+    uint32_t h = hash_func(key);
+
     // Auto-resize if load factor > 0.75
-    size_t num_buckets = vec_size(&ht->buckets);
-    if (unlikely(ht->num_entries >= (num_buckets >> 1) + (num_buckets >> 2))) { // equivalent to num_entries >= num_buckets * 0.75
+    if (unlikely(ht->num_entries >= ht->resize_threshold)) {
         if (unlikely(!hash_resize(ht))) return false;
     }
 
-    uint32_t h = hash_func(key);
-    // Assumes vec_size is a power of 2
+    // Bitwise modulo only works if num_buckets is a power of 2, which it always is in this implementation
     size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
-    struct hash_entry *existing = find_entry(bucket, key);
+    // Inlined search to avoid function pointer overhead from vec_find
+    struct hash_entry *existing = NULL;
+    for (size_t i = 0; i < vec_size(bucket); i++) {
+        struct hash_entry *entry = vec_get(i, bucket);
+        if (keys_equal(entry->key, key)) {
+            existing = entry;
+            break;
+        }
+    }
+
     if (unlikely(existing)) {
         memcpy(existing->value, value, ht->value_size);
         return true;
     }
 
-    size_t entry_size = VEC_FAM_SIZE(struct hash_entry, ht->value_size);
-    struct hash_entry *new_entry = alloca(entry_size);
+    struct hash_entry *new_entry = vec_reserve_one(bucket);
+    if (unlikely(!new_entry)) return false;
 
     new_entry->key = key;
     memcpy(new_entry->value, value, ht->value_size);
-
-    bool ok = vec_push(new_entry, bucket);
-
-    if (unlikely(!ok)) return false;
 
     ht->num_entries++;
     return true;
@@ -173,8 +170,14 @@ void *hash_get_internal(struct hash_key key, struct hash_table *ht) {
     size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
-    struct hash_entry *entry = find_entry(bucket, key);
-    return entry ? entry->value : NULL;
+    // Inlined search to avoid function pointer overhead from vec_find
+    for (size_t i = 0; i < vec_size(bucket); i++) {
+        struct hash_entry *entry = vec_get(i, bucket);
+        if (keys_equal(entry->key, key)) {
+            return entry->value;
+        }
+    }
+    return NULL;
 }
 
 struct hash_each_ctx {

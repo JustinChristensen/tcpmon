@@ -32,6 +32,7 @@ void *vec_get(size_t index, struct vec *v);
 void vec_set(size_t index, const void *elem, struct vec *v);
 
 bool vec_push(const void *elem, struct vec *v);
+void *vec_reserve_one(struct vec *v);
 void vec_pop(void *out_elem, struct vec *v);
 
 typedef bool (*vec_find_fn)(const void *elem, void *arg);
