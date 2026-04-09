@@ -8,12 +8,17 @@ char LICENSE[] SEC("license") = "GPL";
 
 struct tcp_sock {
     __u64 bytes_sent;
+    __u64 delivered;
     __u32 rcv_wnd;
 } __attribute__((preserve_access_index));
 
 struct sock;
 struct msghdr;
 
+// TODO: handle cases where the consumer can't keep up processing events from the kernel by 
+//       checking the return value of bpf_ringbuf_reserve and dropping events, then reporting 
+//       the sequence number of the dropped event to the consumer so it can log it or alert the 
+//       user in some way.
 struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);
     __uint(max_entries, sizeof(struct sock_stats) * 1024);

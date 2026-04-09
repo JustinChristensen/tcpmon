@@ -52,19 +52,25 @@ static bool keys_equal(struct hash_key k1, struct hash_key k2) {
     return false;
 }
 
-#define hash_initIAL_BUCKETS 8
+#define HASH_INITIAL_BUCKETS 8
+
+static bool hash_find_cb(const void *elem, void *arg) {
+    const struct hash_entry *entry = elem;
+    const struct hash_key *key = arg;
+    return keys_equal(entry->key, *key);
+}
 
 void hash_init(size_t value_size, struct hash_table *ht) {
     assert(ht);
     vec_init(sizeof(struct vec), &ht->buckets);
     size_t entry_size = VEC_FAM_SIZE(struct hash_entry, value_size);
-    for (size_t i = 0; i < hash_initIAL_BUCKETS; i++) {
+    for (size_t i = 0; i < HASH_INITIAL_BUCKETS; i++) {
         struct vec bucket;
         vec_init(entry_size, &bucket);
         vec_push(&bucket, &ht->buckets);
     }
     ht->num_entries = 0;
-    ht->resize_threshold = (hash_initIAL_BUCKETS * 3) / 4;
+    ht->resize_threshold = (HASH_INITIAL_BUCKETS * 3) / 4;
     ht->value_size = value_size;
 }
 
@@ -138,15 +144,7 @@ bool hash_put_internal(struct hash_key key, const void *value, struct hash_table
     size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
-    // Inlined search to avoid function pointer overhead from vec_find
-    struct hash_entry *existing = NULL;
-    for (size_t i = 0; i < vec_size(bucket); i++) {
-        struct hash_entry *entry = vec_get(i, bucket);
-        if (keys_equal(entry->key, key)) {
-            existing = entry;
-            break;
-        }
-    }
+    struct hash_entry *existing = vec_find(hash_find_cb, (void *)&key, bucket);
 
     if (unlikely(existing)) {
         memcpy(existing->value, value, ht->value_size);
@@ -170,14 +168,8 @@ void *hash_get_internal(struct hash_key key, struct hash_table *ht) {
     size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
-    // Inlined search to avoid function pointer overhead from vec_find
-    for (size_t i = 0; i < vec_size(bucket); i++) {
-        struct hash_entry *entry = vec_get(i, bucket);
-        if (keys_equal(entry->key, key)) {
-            return entry->value;
-        }
-    }
-    return NULL;
+    struct hash_entry *entry = vec_find(hash_find_cb, (void *)&key, bucket);
+    return entry ? entry->value : NULL;
 }
 
 struct hash_each_ctx {

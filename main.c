@@ -72,7 +72,7 @@ int main(void)
 	int err;
 
 	hash_init(sizeof(struct vec), &socket_stats_table);
-	printf("\033[H\033[J");
+
 	/* Set up libbpf errors and debug info callback */
 	libbpf_set_print(libbpf_print_fn);
 
@@ -122,12 +122,15 @@ int main(void)
 		time_t now = time(NULL);
 		if (now - last_print >= 1) {
 			// Clear terminal screen and move cursor to top-left
-			printf("\033[H\033[J");
-			hash_each(print_socket_time_series, NULL, &socket_stats_table);
-			fflush(stdout);
+			// printf("\033[H\033[J");
+			// hash_each(print_socket_time_series, NULL, &socket_stats_table);
+			// fflush(stdout);
 			last_print = now;
 		}
 	}
+
+	printf("\033[H\033[J");
+	hash_each(print_socket_time_series, NULL, &socket_stats_table);
 
 cleanup:
 	ring_buffer__free(rb);
