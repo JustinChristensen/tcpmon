@@ -2,12 +2,18 @@ CC := clang
 CFLAGS := -O2 -g -Wall -std=gnu2x -target bpf
 HOSTCC := clang
 HOSTCFLAGS := -O2 -g -Wall -std=gnu2x
+
+ifeq ($(RELEASE),1)
+	HOSTCFLAGS += -DNDEBUG
+endif
+
 BPF_PROG := tcpmon.bpf.o
 SKEL := include/tcpmon.bpf.skel.h
 PROG := tcpmon
 LIBS := -lbpf -lelf -lz
 OUT := out
 INCLUDES := -Iinclude
+CORE_OBJ := $(OUT)/core.o
 TESTS := $(OUT)/test_hash $(OUT)/test_vec
 BENCH := $(OUT)/bench_hash
 
@@ -20,11 +26,14 @@ $(OUT):
 $(OUT)/$(BPF_PROG): tcpmon.bpf.c | $(OUT)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
+$(OUT)/core.o: hash.c vec.c | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) -flto $(INCLUDES) -r $^ -o $@
+
 $(SKEL): $(OUT)/$(BPF_PROG)
 	bpftool gen skeleton $< > $@
 
-$(OUT)/$(PROG): main.c hash.c vec.c $(SKEL) | $(OUT)
-	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ main.c hash.c vec.c $(LIBS)
+$(OUT)/$(PROG): main.c $(CORE_OBJ) $(SKEL) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ main.c $(CORE_OBJ) $(LIBS)
 
 .PHONY: objdump-btf
 objdump-btf: $(OUT)/$(BPF_PROG)	
@@ -38,13 +47,13 @@ dump-btf: $(OUT)/$(BPF_PROG)
 run: $(OUT)/$(BPF_PROG) $(OUT)/$(PROG)
 	sudo ./$(OUT)/$(PROG)
 
-$(OUT)/test_hash: tests/test_hash.c hash.c vec.c vendor/Unity/src/unity.c | $(OUT)
+$(OUT)/test_hash: tests/test_hash.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
-$(OUT)/test_vec: tests/test_vec.c vec.c vendor/Unity/src/unity.c | $(OUT)
+$(OUT)/test_vec: tests/test_vec.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
-$(OUT)/bench_hash: bench/bench_hash.c hash.c vec.c vendor/Unity/src/unity.c | $(OUT)
+$(OUT)/bench_hash: bench/bench_hash.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
 .PHONY: test

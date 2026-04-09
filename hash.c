@@ -89,7 +89,7 @@ static struct hash_entry *find_entry(struct vec *bucket, struct hash_key key) {
     return vec_find(find_callback, &key, bucket);
 }
 
-static bool hash_resize(struct hash_table *ht) {
+inline static bool hash_resize(struct hash_table *ht) {
     size_t old_num_buckets = vec_size(&ht->buckets);
     size_t new_num_buckets = old_num_buckets * 2;
     struct vec new_buckets;
@@ -115,7 +115,8 @@ static bool hash_resize(struct hash_table *ht) {
         for (size_t j = 0; j < vec_size(old_bucket); j++) {
             struct hash_entry *entry = vec_get(j, old_bucket);
             uint32_t h = hash_func(entry->key);
-            struct vec *target_bucket = vec_get(h % new_num_buckets, &new_buckets);
+            // Assumes vec_size is a power of 2
+            struct vec *target_bucket = vec_get(h & (new_num_buckets - 1), &new_buckets);
             if (!vec_push(entry, target_bucket)) {
                 // This is a harder failure to recover from without losing data
                 // but for simplicity we'll assume vec_push succeeds once bucket is pre-allocated
@@ -134,22 +135,19 @@ bool hash_put_internal(struct hash_key key, const void *value, struct hash_table
     assert(ht);
     assert(value);
 
-    // Initial capacity handling
-    if (vec_empty(&ht->buckets)) {
-        // This shouldn't happen if hash_init was called
-    }
-
     // Auto-resize if load factor > 0.75
-    if (ht->num_entries >= vec_size(&ht->buckets) * 0.75) {
-        if (!hash_resize(ht)) return false;
+    size_t num_buckets = vec_size(&ht->buckets);
+    if (unlikely(ht->num_entries >= (num_buckets >> 1) + (num_buckets >> 2))) { // equivalent to num_entries >= num_buckets * 0.75
+        if (unlikely(!hash_resize(ht))) return false;
     }
 
     uint32_t h = hash_func(key);
-    size_t bucket_idx = h % vec_size(&ht->buckets);
+    // Assumes vec_size is a power of 2
+    size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
     struct hash_entry *existing = find_entry(bucket, key);
-    if (existing) {
+    if (unlikely(existing)) {
         memcpy(existing->value, value, ht->value_size);
         return true;
     }
@@ -162,7 +160,7 @@ bool hash_put_internal(struct hash_key key, const void *value, struct hash_table
 
     bool ok = vec_push(new_entry, bucket);
 
-    if (!ok) return false;
+    if (unlikely(!ok)) return false;
 
     ht->num_entries++;
     return true;
@@ -171,7 +169,8 @@ bool hash_put_internal(struct hash_key key, const void *value, struct hash_table
 void *hash_get_internal(struct hash_key key, struct hash_table *ht) {
     assert(ht);
     uint32_t h = hash_func(key);
-    size_t bucket_idx = h % vec_size(&ht->buckets);
+    // Assumes vec_size is a power of 2
+    size_t bucket_idx = h & (vec_size(&ht->buckets) - 1);
     struct vec *bucket = vec_get(bucket_idx, &ht->buckets);
 
     struct hash_entry *entry = find_entry(bucket, key);

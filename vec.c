@@ -32,30 +32,30 @@ void vec_free(struct vec *v, vec_iter_fn free_value_fn, void *arg) {
     v->size = v->cap = 0;
 }
 
-size_t vec_size(const struct vec *v) {
+inline size_t vec_size(const struct vec *v) {
     assert(v);
     return v->size;
 }
 
-bool vec_empty(const struct vec *v) {
+inline bool vec_empty(const struct vec *v) {
     assert(v);
     return v->size == 0;
 }
 
-void *vec_get(size_t index, struct vec *v) {
+inline void *vec_get(size_t index, struct vec *v) {
     assert(v);
     assert(index < v->size);
     return (char *)v->data + (index * v->elem_size);
 }
 
-void vec_set(size_t index, const void *elem, struct vec *v) {
+inline void vec_set(size_t index, const void *elem, struct vec *v) {
     assert(v);
     assert(elem);
     assert(index < v->size);
     memcpy((char *)v->data + (index * v->elem_size), elem, v->elem_size);
 }
 
-bool vec_push(const void *elem, struct vec *v) {
+inline bool vec_push(const void *elem, struct vec *v) {
     assert(v);
     assert(elem);
     if (!resize_if_needed(v)) return false;
