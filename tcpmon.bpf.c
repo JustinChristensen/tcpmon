@@ -21,7 +21,7 @@ struct msghdr;
 //       user in some way.
 struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);
-    __uint(max_entries, sizeof(struct sock_stats) * 1024);
+    __uint(max_entries, sizeof(struct socket_event) * 1024);
 } rb SEC(".maps");
 
 SEC("fexit/tcp_sendmsg_locked")
@@ -30,16 +30,18 @@ int BPF_PROG(tcp_sendmsg_locked, struct sock *sock, struct msghdr *msg, __u64 si
     struct tcp_sock *tp = bpf_skc_to_tcp_sock(sock);
     if (!tp) return 0;
 
-    struct sock_stats *stats = bpf_ringbuf_reserve(&rb, sizeof(*stats), 0);
-    if (!stats) return 0;
+    struct socket_event *event = bpf_ringbuf_reserve(&rb, sizeof(*event), 0);
+    if (!event) return 0;
 
-    stats->cookie       = bpf_get_socket_cookie(sock);
-    stats->timestamp_ns = bpf_ktime_get_ns();
-    // note that this is not necessarily the same thing as the pid that created the socket
-    stats->pid          = bpf_get_current_pid_tgid() >> 32; 
-    stats->bytes_sent   = tp->bytes_sent;
-    stats->rcv_wnd      = tp->rcv_wnd;
+    event->type         = MESSAGE_SENT;
+    event->timestamp_ns = bpf_ktime_get_ns();
+    event->pid          = bpf_get_current_pid_tgid() >> 32;
+    event->cookie       = bpf_get_socket_cookie(sock);
 
-    bpf_ringbuf_submit(stats, 0);
+    event->message_sent.bytes_sent = tp->bytes_sent;
+    event->message_sent.rcv_wnd    = tp->rcv_wnd;
+    event->message_sent.delivered  = tp->delivered;
+
+    bpf_ringbuf_submit(event, 0);
     return 0;
 }

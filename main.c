@@ -34,12 +34,12 @@ static void vec_free_no_args(struct hash_key key, void *value, void *arg) {
 
 static int handle_event(void *ctx, void *data, size_t data_sz)
 {
-	const struct sock_stats *e = data;
+	const struct socket_event *e = data;
 	struct vec *v = hash_get(&socket_stats_table, e->cookie);
 
 	if (!v) {
 		struct vec new_vec;
-		vec_init(sizeof(struct sock_stats), &new_vec);
+		vec_init(sizeof(struct socket_event), &new_vec);
 		hash_put(&socket_stats_table, e->cookie, &new_vec);
 		v = hash_get(&socket_stats_table, e->cookie);
 	}
@@ -49,20 +49,45 @@ static int handle_event(void *ctx, void *data, size_t data_sz)
 	return 0;
 }
 
-static void print_sock_stats(void *elem, void *arg)
+static void print_socket_event(void *elem, void *arg)
 {
-	struct sock_stats *e = elem;
-	printf("  %-20llu %-20llu %-14llu %-10llu %-10u\n",
-	       e->timestamp_ns, e->cookie, e->bytes_sent, e->rcv_wnd, e->pid);
+	struct socket_event *e = elem;
+	switch (e->type) {
+	case MESSAGE_SENT:
+		printf("  %-10s %-20llu %-20llu %-10u bytes_sent=%-10llu rcv_wnd=%-10u delivered=%-10u\n",
+		       "MSG_SENT", e->timestamp_ns, e->cookie, e->pid,
+		       e->message_sent.bytes_sent, e->message_sent.rcv_wnd, e->message_sent.delivered);
+		break;
+	case SOCKET_CREATED:
+		printf("  %-10s %-20llu %-20llu %-10u fd=%d family=%u type=%u protocol=%u\n",
+		       "CREATED", e->timestamp_ns, e->cookie, e->pid,
+		       e->created.fd, e->created.family, e->created.type, e->created.protocol);
+		break;
+	case SOCKET_CLOSED:
+		printf("  %-10s %-20llu %-20llu %-10u\n", "CLOSED", e->timestamp_ns, e->cookie, e->pid);
+		break;
+	case SOCKET_BOUND:
+		printf("  %-10s %-20llu %-20llu %-10u\n", "BOUND", e->timestamp_ns, e->cookie, e->pid);
+		break;
+	case SOCKET_LISTENING:
+		printf("  %-10s %-20llu %-20llu %-10u\n", "LISTENING", e->timestamp_ns, e->cookie, e->pid);
+		break;
+	case SOCKET_CONNECTED:
+		printf("  %-10s %-20llu %-20llu %-10u\n", "CONNECTED", e->timestamp_ns, e->cookie, e->pid);
+		break;
+	default:
+		printf("  %-10s %-20llu %-20llu %-10u UNKNOWN EVENT\n", "UNKNOWN", e->timestamp_ns, e->cookie, e->pid);
+		break;
+	}
 }
 
 static void print_socket_time_series(struct hash_key key, void *value, void *arg)
 {
 	struct vec *v = value;
 	printf("\nSocket Cookie: %ld\n", key.val.l);
-	printf("  %-20s %-20s %-14s %-10s %-10s\n",
-	       "TIMESTAMP (ns)", "COOKIE", "BYTES SENT", "RCV_WND", "PID");
-	vec_each(print_sock_stats, NULL, v);
+	printf("  %-10s %-20s %-20s %-10s %s\n",
+	       "EVENT", "TIMESTAMP (ns)", "COOKIE", "PID", "DETAILS");
+	vec_each(print_socket_event, NULL, v);
 }
 
 int main(void)
