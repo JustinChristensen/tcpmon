@@ -25,6 +25,9 @@ struct socket {
 
 struct msghdr;
 struct net;
+struct sk_buff;
+
+// TODO: handle non-blocking sockets
 
 // TODO: handle cases where the consumer can't keep up processing events from the kernel by 
 //       checking the return value of bpf_ringbuf_reserve and dropping events, then reporting 
@@ -39,7 +42,10 @@ static __always_inline void fill_event_base(struct socket_event *event, enum soc
 {
     event->type         = type;
     event->timestamp_ns = bpf_ktime_get_ns();
-    event->pid          = bpf_get_current_pid_tgid() >> 32;
+    // Note that the PID that this reports can differ the PID that created the socket, since sockets can be created in one process and 
+    // then shared with another (e.g. via fork or passing an fd over a Unix domain socket). To correlate events related to the same socket 
+    // across different processes, use the cookie field.
+    event->pid          = bpf_get_current_pid_tgid() >> 32; 
     event->cookie       = bpf_get_socket_cookie(sk);
 }
 
@@ -103,14 +109,16 @@ int BPF_PROG(inet6_release, struct socket *sock)
     if (!event) return 0; // TODO: log dropped event
 
     fill_event_base(event, SOCKET_CLOSED, sock->sk);
+
     bpf_ringbuf_submit(event, 0);
     return 0;
 }
 
 SEC("fexit/inet_bind")
-int BPF_PROG(inet_bind, struct socket *sock, struct sockaddr *uaddr __arg_nonnull, int addr_len, int ret)
+int BPF_PROG(inet_bind, struct socket *sock, struct sockaddr *uaddr, int addr_len, int ret)
 {
     if (ret != 0) return 0;
+    if (uaddr == NULL) return 0; // TODO: handle this case
     if (sock->type != SOCK_STREAM) return 0; // Only monitor TCP sockets for now
 
     struct socket_event *event = bpf_ringbuf_reserve(&rb, sizeof(*event), 0);
@@ -128,9 +136,10 @@ int BPF_PROG(inet_bind, struct socket *sock, struct sockaddr *uaddr __arg_nonnul
 }
 
 SEC("fexit/inet6_bind")
-int BPF_PROG(inet6_bind, struct socket *sock, struct sockaddr *uaddr __arg_nonnull, int addr_len, int ret)
+int BPF_PROG(inet6_bind, struct socket *sock, struct sockaddr *uaddr, int addr_len, int ret)
 {
     if (ret != 0) return 0;
+    if (uaddr == NULL) return 0; // TODO: handle this case
     if (sock->type != SOCK_STREAM) return 0; // Only monitor TCP sockets for now
 
     struct socket_event *event = bpf_ringbuf_reserve(&rb, sizeof(*event), 0);
@@ -142,6 +151,39 @@ int BPF_PROG(inet6_bind, struct socket *sock, struct sockaddr *uaddr __arg_nonnu
         bpf_ringbuf_discard(event, 0);
         return 0;
     }
+
+    bpf_ringbuf_submit(event, 0);
+    return 0;
+}
+
+// TODO: handle -115
+SEC("fentry/inet_stream_connect")
+int BPF_PROG(inet_stream_connect, struct socket *sock, struct sockaddr *uaddr, int addr_len, int flags)
+{
+    if (uaddr == NULL) return 0; // TODO: handle this case
+    if (sock->type != SOCK_STREAM) return 0; // Only monitor TCP sockets for now    
+
+    struct socket_event *event = bpf_ringbuf_reserve(&rb, sizeof(*event), 0);
+    if (!event) return 0;   
+
+    fill_event_base(event, SOCKET_CONNECTING, sock->sk);
+
+    if (bpf_probe_read_kernel(&event->bound, sizeof(struct sockaddr_storage), uaddr) < 0) {
+        bpf_ringbuf_discard(event, 0);
+        return 0;
+    }
+
+    bpf_ringbuf_submit(event, 0);
+    return 0;
+}
+
+SEC("fentry/tcp_finish_connect")
+int BPF_PROG(tcp_finish_connect, struct sock *sk, struct sk_buff *skb)
+{
+    struct socket_event *event = bpf_ringbuf_reserve(&rb, sizeof(*event), 0);
+    if (!event) return 0;
+
+    fill_event_base(event, SOCKET_CONNECTED, sk);
 
     bpf_ringbuf_submit(event, 0);
     return 0;

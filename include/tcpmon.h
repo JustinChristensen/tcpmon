@@ -9,6 +9,7 @@ enum socket_event_type {
     SOCKET_CLOSED,
     SOCKET_BOUND,
     SOCKET_LISTENING,
+    SOCKET_CONNECTING,
     SOCKET_CONNECTED,
     MESSAGE_SENT,
 };

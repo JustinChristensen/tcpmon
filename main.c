@@ -65,6 +65,22 @@ static int handle_event(void *ctx, void *data, size_t data_sz)
 	case SOCKET_CONNECTED:
 		printf("%-10s %-20llu %-20llu %-10u\n", "CONNECTED", e->timestamp_ns, e->cookie, e->pid);
 		break;
+	case SOCKET_CONNECTING: {
+		char addr_str[INET6_ADDRSTRLEN] = "unknown";
+		uint16_t port = 0;
+		if (e->bound.ss_family == AF_INET) {
+			struct sockaddr_in *sin = (struct sockaddr_in *)&e->bound;
+			inet_ntop(AF_INET, &sin->sin_addr, addr_str, sizeof(addr_str));
+			port = ntohs(sin->sin_port);
+		} else if (e->bound.ss_family == AF_INET6) {
+			struct sockaddr_in6 *sin6 = (struct sockaddr_in6 *)&e->bound;
+			inet_ntop(AF_INET6, &sin6->sin6_addr, addr_str, sizeof(addr_str));
+			port = ntohs(sin6->sin6_port);
+		}
+		printf("%-10s %-20llu %-20llu %-10u family=%u addr=%s port=%u\n",
+		       "CONNECTING", e->timestamp_ns, e->cookie, e->pid, e->bound.ss_family, addr_str, port);
+		break;
+	}
 	default:
 		printf("%-10s %-20llu %-20llu %-10u UNKNOWN EVENT\n", "UNKNOWN", e->timestamp_ns, e->cookie, e->pid);
 		break;
