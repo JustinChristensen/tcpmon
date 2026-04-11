@@ -86,3 +86,15 @@ Cons: Map size limitations? Efficiency? Dynamic resizing?
 Is a fixed amount of data enough?
 
 # Dynamically change event sampling rate 
+
+# Argument annotations
+
+https://docs.ebpf.io/linux/concepts/functions/#argument-annotations
+
+# Default macros by target
+
+clang -target bpf -dM -E - < /dev/null
+
+# BPF helpers man page
+
+man bpf-helpers 

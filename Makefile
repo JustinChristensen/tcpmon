@@ -1,5 +1,5 @@
 CC := clang
-CFLAGS := -O2 -g -Wall -std=gnu2x -target bpf
+CFLAGS := -O2 -g -Wall -std=gnu2x -target bpf -D__x86_64__=1
 HOSTCC := clang
 HOSTCFLAGS := -O2 -g -Wall -std=gnu2x
 

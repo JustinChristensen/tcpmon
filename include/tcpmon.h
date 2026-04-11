@@ -2,6 +2,7 @@
 #define TCPMON_H_ 1
 
 #include <linux/types.h>
+#include <sys/socket.h>
 
 enum socket_event_type {
     SOCKET_CREATED = 1,
@@ -30,6 +31,7 @@ struct socket_event {
             __u32 rcv_wnd;
             __u32 delivered;
         } message_sent;
+        struct sockaddr_storage bound;
     };
 };
 
