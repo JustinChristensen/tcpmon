@@ -98,3 +98,14 @@ clang -target bpf -dM -E - < /dev/null
 # BPF helpers man page
 
 man bpf-helpers 
+
+# Terminal rendering
+
+Frameworks:
+* Custom TUI
+* Notcurses
+
+Goals:
+24-bit truecolor support
+High definition
+Minimal dependencies/performant

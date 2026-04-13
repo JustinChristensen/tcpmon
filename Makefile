@@ -16,9 +16,13 @@ INCLUDES := -Iinclude
 CORE_OBJ := $(OUT)/core.o
 TESTS := $(OUT)/test_hash $(OUT)/test_vec
 BENCH := $(OUT)/bench_hash
+EXAMPLES := $(OUT)/barchart $(OUT)/basicplot $(OUT)/notcurses $(OUT)/ncvisual_barchart $(OUT)/ncvisual_progressive
+
+NOTCURSES_CFLAGS := $(shell pkg-config --cflags notcurses)
+NOTCURSES_LIBS := $(shell pkg-config --libs notcurses)
 
 .PHONY: all
-all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG) $(TESTS) $(BENCH)
+all: $(OUT) $(OUT)/$(BPF_PROG) $(SKEL) $(OUT)/$(PROG) $(TESTS) $(BENCH) $(EXAMPLES)
 
 $(OUT):
 	mkdir -p $(OUT)
@@ -55,6 +59,21 @@ $(OUT)/test_vec: tests/test_vec.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(OUT)
 
 $(OUT)/bench_hash: bench/bench_hash.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
+
+$(OUT)/barchart: examples/barchart.c $(CORE_OBJ) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ $^ -lm
+
+$(OUT)/basicplot: examples/basicplot.c $(CORE_OBJ) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ $^ -lm
+
+$(OUT)/notcurses: examples/notcurses.c $(CORE_OBJ) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) $(NOTCURSES_CFLAGS) -o $@ $^ $(NOTCURSES_LIBS)
+
+$(OUT)/ncvisual_barchart: examples/ncvisual_barchart.c $(CORE_OBJ) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) $(NOTCURSES_CFLAGS) -o $@ $^ $(NOTCURSES_LIBS)
+
+$(OUT)/ncvisual_progressive: examples/ncvisual_progressive.c $(CORE_OBJ) | $(OUT)
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) $(NOTCURSES_CFLAGS) -o $@ $^ $(NOTCURSES_LIBS)
 
 .PHONY: test
 test: $(TESTS)

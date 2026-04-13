@@ -38,5 +38,35 @@
         "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -Ivendor/Unity/src -o out/bench_hash bench/bench_hash.c out/core.o vendor/Unity/src/unity.c",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/bench/bench_hash.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -o out/barchart examples/barchart.c out/core.o -lm",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/barchart.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -o out/basicplot examples/basicplot.c out/core.o -lm",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/basicplot.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/notcurses examples/notcurses.c out/core.o -lnotcurses -lnotcurses-core",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/notcurses.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/visual examples/visual.c out/core.o -lnotcurses -lnotcurses-core",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/visual.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/ncvisual_barchart examples/ncvisual_barchart.c out/core.o -lnotcurses -lnotcurses-core",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/ncvisual_barchart.c"
+    },
+    {
+        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/ncvisual_progressive examples/ncvisual_progressive.c out/core.o -lnotcurses -lnotcurses-core",
+        "directory": "/home/wroathe/Development/tcpmon",
+        "file": "/home/wroathe/Development/tcpmon/examples/ncvisual_progressive.c"
     }
 ]

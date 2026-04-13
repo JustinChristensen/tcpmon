@@ -33,6 +33,10 @@ struct sk_buff;
 //       checking the return value of bpf_ringbuf_reserve and dropping events, then reporting 
 //       the sequence number of the dropped event to the consumer so it can log it or alert the 
 //       user in some way.
+
+// TODO: handle process closing without explicitly closing its sockets (e.g. via fork without exec, 
+//       or just exiting without closing fds).
+
 struct {
     __uint(type, BPF_MAP_TYPE_RINGBUF);
     __uint(max_entries, sizeof(struct socket_event) * 1024);
