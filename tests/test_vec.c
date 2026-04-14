@@ -141,6 +141,44 @@ void test_vec_fam_size(void) {
     free(f2);
 }
 
+void test_vec_iter(void) {
+    int values[] = {1, 2, 3};
+    for (int i = 0; i < 3; i++) {
+        vec_push(&values[i], &v);
+    }
+
+    struct vec_iter iter;
+    vec_iter_init(&v, &iter);
+
+    int *val;
+    int count = 0;
+    
+    // First pass: forward
+    while (vec_iter_next((void **)&val, &iter)) {
+        TEST_ASSERT_EQUAL_INT(values[count], *val);
+        count++;
+    }
+    TEST_ASSERT_EQUAL_INT(3, count);
+
+    // Second pass: backward (after seek to end)
+    vec_iter_seek_to_end(&iter);
+    count = 2;
+    while (vec_iter_prev((void **)&val, &iter)) {
+        TEST_ASSERT_EQUAL_INT(values[count], *val);
+        count--;
+    }
+    TEST_ASSERT_EQUAL_INT(-1, count);
+
+    // Third pass: reuse for forward again
+    vec_iter_init(&v, &iter);
+    count = 0;
+    while (vec_iter_next((void **)&val, &iter)) {
+        TEST_ASSERT_EQUAL_INT(values[count], *val);
+        count++;
+    }
+    TEST_ASSERT_EQUAL_INT(3, count);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_vec_init_empty);
@@ -151,5 +189,6 @@ int main(void) {
     RUN_TEST(test_vec_find);
     RUN_TEST(test_vec_growth);
     RUN_TEST(test_vec_fam_size);
+    RUN_TEST(test_vec_iter);
     return UNITY_END();
 }

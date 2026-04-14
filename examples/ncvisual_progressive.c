@@ -52,17 +52,30 @@ int main(void) {
             int x_start = (int)((float)i * v_w / num_bars);
             int x_end = (int)((float)(i + 1) * v_w / num_bars);
 
-            // fprintf(stderr, "Rendering bar %d: value=%.1f, height=%d, x_start=%d, x_end=%d, v_w=%d\n", i, full_dataset[i], bar_v_h, x_start, x_end, v_w);
+            // Base color components based on index
+            uint8_t r = 0, g = 0, b = 0;
+            if (i % 3 == 0) r = 0xFF;      // Red
+            else if (i % 3 == 1) g = 0xFF; // Green
+            else if (i % 3 == 2) b = 0xFF; // Blue
+            
+            if (i == 4) { r = 0xFF; g = 0xFF; b = 0; } // Yellow
 
-            // Generate a color based on index
-            uint32_t color = 0xFF000000; // Alpha 255
-            if (i % 3 == 0) color |= 0x000000FF;      // Red
-            if (i % 3 == 1) color |= 0x0000FF00;      // Green
-            if (i % 3 == 2) color |= 0x00FF0000;      // Blue
-            if (i == 4) color = 0xFFFFFF00;           // Yellow/Cyan mix
-
-            // Fill bar from bottom up
+            // Fill bar from bottom up with gradient
             for (int y = v_h - 1; y >= v_h - bar_v_h; y--) {
+                // Calculate intensity based on Y position within the bar
+                // Bottom of bar (y = v_h - 1) -> darker
+                // Top of bar (y = v_h - bar_v_h) -> lighter
+                // We'll map height from 0 (bottom) to 1 (top)
+                float ratio = (float)(v_h - 1 - y) / (bar_v_h > 1 ? (bar_v_h - 1) : 1);
+                
+                // Scale from 20% intensity at bottom to 100% at top
+                float intensity = 0.2f + (0.8f * ratio);
+                
+                uint32_t color = 0xFF000000 | 
+                                 ((uint8_t)(r * intensity)) | 
+                                 ((uint8_t)(g * intensity) << 8) | 
+                                 ((uint8_t)(b * intensity) << 16);
+
                 for (int x = x_start; x < x_end; x++) {
                     rgba[y * v_w + x] = color;
                 }
@@ -76,7 +89,7 @@ int main(void) {
                 .n = middle_box,
                 .blitter = NCBLIT_8x1,
                 // .blitter = NCBLIT_BRAILLE,
-                // .flags = NCVISUAL_OPTION_BLEND
+                .flags = NCVISUAL_OPTION_BLEND
             };
             ncvisual_blit(nc, ncv, &vopts);
             notcurses_render(nc);

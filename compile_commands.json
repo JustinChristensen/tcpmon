@@ -55,11 +55,6 @@
         "file": "/home/wroathe/Development/tcpmon/examples/notcurses.c"
     },
     {
-        "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/visual examples/visual.c out/core.o -lnotcurses -lnotcurses-core",
-        "directory": "/home/wroathe/Development/tcpmon",
-        "file": "/home/wroathe/Development/tcpmon/examples/visual.c"
-    },
-    {
         "command": "clang -O2 -g -Wall -std=gnu2x -Iinclude -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -o out/ncvisual_barchart examples/ncvisual_barchart.c out/core.o -lnotcurses -lnotcurses-core",
         "directory": "/home/wroathe/Development/tcpmon",
         "file": "/home/wroathe/Development/tcpmon/examples/ncvisual_barchart.c"

@@ -61,7 +61,7 @@ $(OUT)/bench_hash: bench/bench_hash.c $(CORE_OBJ) vendor/Unity/src/unity.c | $(O
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -Ivendor/Unity/src -o $@ $^
 
 $(OUT)/barchart: examples/barchart.c $(CORE_OBJ) | $(OUT)
-	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ $^ -lm
+	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) $(NOTCURSES_CFLAGS) -o $@ $^ $(NOTCURSES_LIBS)
 
 $(OUT)/basicplot: examples/basicplot.c $(CORE_OBJ) | $(OUT)
 	$(HOSTCC) $(HOSTCFLAGS) $(INCLUDES) -o $@ $^ -lm

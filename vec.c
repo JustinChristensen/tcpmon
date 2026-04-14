@@ -22,6 +22,13 @@ void vec_init(size_t elem_size, struct vec *v) {
     v->elem_size = elem_size;
 }
 
+void vec_iter_init(struct vec *v, struct vec_iter *iter) {
+    assert(v);
+    assert(iter);
+    iter->v = v;
+    iter->i = 0;
+}
+
 void vec_free(struct vec *v, vec_iter_fn free_value_fn, void *arg) {
     assert(v);
     if (free_value_fn) {
@@ -40,6 +47,41 @@ inline size_t vec_size(const struct vec *v) {
 inline bool vec_empty(const struct vec *v) {
     assert(v);
     return v->size == 0;
+}
+
+bool vec_iter_next(void **elem, struct vec_iter *iter) {
+    assert(iter);
+    assert(iter->v);
+    assert(elem);
+    if (iter->i >= iter->v->size) {
+        iter->i = 0;
+        return false;
+    }
+    *elem = iter->v->data + iter->i++ * iter->v->elem_size;
+    return true;
+}
+
+void vec_iter_seek_to_end(struct vec_iter *iter) {
+    assert(iter);
+    assert(iter->v);
+    iter->i = vec_size(iter->v);
+}
+
+
+/*
+ * Before calling vec_iter_prev to iterate backwards for the first time, 
+ * the iterator must be positioned at the end with vec_iter_seek_to_end.
+ */
+bool vec_iter_prev(void **elem, struct vec_iter *iter) {
+    assert(iter);
+    assert(iter->v);
+    assert(elem);
+    if (iter->i == 0) {
+        vec_iter_seek_to_end(iter);
+        return false;
+    }
+    *elem = iter->v->data + --iter->i * iter->v->elem_size;
+    return true;
 }
 
 inline void *vec_get(size_t index, struct vec *v) {
@@ -67,9 +109,7 @@ inline bool vec_push(const void *elem, struct vec *v) {
 inline void *vec_reserve_one(struct vec *v) {
     assert(v);
     if (!resize_if_needed(v)) return NULL;
-    void *ptr = (char *)v->data + (v->size * v->elem_size);
-    v->size++;
-    return ptr;
+    return v->data + v->size++ * v->elem_size;
 }
 
 void vec_pop(void *out_elem, struct vec *v) {

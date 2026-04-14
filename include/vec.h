@@ -19,6 +19,11 @@ struct vec {
     size_t elem_size;
 };
 
+struct vec_iter {
+    struct vec *v;
+    size_t i;
+};
+
 void vec_init(size_t elem_size, struct vec *v);
 
 typedef void (*vec_iter_fn)(void *elem, void *arg);
@@ -39,5 +44,10 @@ typedef bool (*vec_find_fn)(const void *elem, void *arg);
 void *vec_find(vec_find_fn fn, void *arg, const struct vec *v);
 
 void vec_each(vec_iter_fn fn, void *arg, struct vec *v);
+
+void vec_iter_init(struct vec *v, struct vec_iter *iter);
+bool vec_iter_next(void **elem, struct vec_iter *iter);
+void vec_iter_seek_to_end(struct vec_iter *iter);
+bool vec_iter_prev(void **elem, struct vec_iter *iter);
 
 #endif
